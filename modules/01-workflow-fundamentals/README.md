@@ -1,185 +1,142 @@
-# Module 01: Workflow Fundamentals & Syntax
+# Module 01: Workflow Fundamentals and Syntax
 
 | | |
 |---|---|
-| **Time** | 3-5 hours |
+| **Time** | 3 hours |
 | **Difficulty** | Beginner |
-| **Prerequisites** | Docker installed, basic terminal knowledge |
+| **Prerequisites** | GitHub account, basic Git knowledge |
 
 ---
 
 ## Learning Objectives
 
-By the end of this module, you will be able to:
-
-- Understand the core concepts of Workflow Fundamentals & Syntax
-- Set up and configure the required tools and environments
-- Complete hands-on exercises that demonstrate practical skills
-- Apply these skills in real-world scenarios
-- Pass the module validation to prove your understanding
-
----
-
-## Concepts
-
-### What is Workflow Fundamentals & Syntax?
-
-Workflow Fundamentals & Syntax is a fundamental component of GitHub Actions Advanced: Zero to Hero. In production environments, this skill is used daily by engineers to build, deploy, and maintain reliable systems.
-
-**Real-world analogy:** Think of Workflow Fundamentals & Syntax like learning to read a map before navigating a city. Once you understand the fundamentals, you can find your way through any complex system.
-
-### Why Does This Matter?
-
-Companies like Google, Netflix, Amazon, and Meta rely on these practices to:
-- Deploy thousands of times per day
-- Maintain 99.99% uptime
-- Scale to millions of users
-- Recover from failures in minutes
-
-### Key Terminology
-
-| Term | Definition |
-|---|---|
-| **Core concept 1** | The foundational building block of this module |
-| **Core concept 2** | How components interact and communicate |
-| **Core concept 3** | The pattern used for reliability and scale |
-| **Best practice** | The industry-standard approach to implementation |
+- Understand GitHub Actions workflow structure (events, jobs, steps)
+- Write workflows triggered by push, PR, schedule, and manual dispatch
+- Use built-in actions (checkout, setup-node, cache)
+- Understand runners (ubuntu-latest, windows-latest, macos-latest)
 
 ---
 
 ## Hands-On Lab
 
-### Prerequisites Check
+### Exercise 1: Your First Workflow
 
-Before starting, verify your environment:
+Create `.github/workflows/hello.yml`:
 
-```bash
-# Check Docker is running
-docker --version
-docker compose version
+```yaml
+name: Hello World
 
-# Check you have the project cloned
-ls modules/01-workflow-fundamentals/
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:  # Manual trigger button in GitHub UI
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Print greeting
+        run: |
+          echo "Hello from GitHub Actions!"
+          echo "Repository: ${{ github.repository }}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Triggered by: ${{ github.event_name }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Runner OS: ${{ runner.os }}"
+
+      - name: List files
+        run: ls -la
 ```
 
-### Exercise 1: Setup and Configuration
+### Exercise 2: Multi-Job Workflow
 
-**Goal:** Get the foundation in place for this module.
+```yaml
+name: Build and Test
 
-**Step 1:** Review the starter files
-```bash
-ls modules/01-workflow-fundamentals/lab/starter/
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Building..." && mkdir -p dist && echo "artifact" > dist/app.js
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: dist/
+
+  test:
+    needs: build  # Runs AFTER build job completes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: dist/
+
+      - run: cat dist/app.js && echo "Tests passed!"
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - run: echo "Deploying to production..."
 ```
 
-**Step 2:** Set up the required environment
-```bash
-# Follow the specific setup for this module
-# Each command is explained below
-cd modules/01-workflow-fundamentals/lab/starter/
+### Exercise 3: Scheduled Workflow
+
+```yaml
+name: Nightly Health Check
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # 2 AM UTC daily
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Running nightly health checks..."
+          echo "Checking API endpoints..."
+          echo "Checking database connections..."
+          echo "All systems healthy!"
 ```
-
-**Step 3:** Verify the setup
-```bash
-# Run the validation to check your setup
-bash modules/01-workflow-fundamentals/validation/validate.sh
-```
-
-**What you should see:** The validation script will show PASS for setup-related checks.
-
-### Exercise 2: Core Implementation
-
-**Goal:** Implement the main concept of this module.
-
-Follow the detailed instructions in the starter directory. The solution directory contains the reference implementation if you get stuck.
-
-**Key points:**
-- Read each instruction carefully before executing
-- Understand WHY each step is needed, not just WHAT to do
-- If something fails, check the troubleshooting section below
-
-### Exercise 3: Integration and Testing
-
-**Goal:** Connect this module's work with the broader system.
-
-- Verify your implementation works with previous modules
-- Run all tests and validation scripts
-- Document what you learned
 
 ---
 
-## Starter Files
+## Key Concepts
 
-Check `lab/starter/` for:
-- Configuration templates to fill in
-- Skeleton code to complete
-- Setup scripts to run
-
-## Solution Files
-
-If you get stuck, `lab/solution/` contains:
-- Complete working configuration
-- Fully implemented code
-- Expected output examples
-
-> **Important:** Try to complete the exercises yourself first! Looking at solutions too early reduces learning.
-
----
-
-## Common Mistakes
-
-| Mistake | Symptom | Fix |
-|---|---|---|
-| Skipping prerequisites | Module exercises fail | Complete previous modules first |
-| Copy-pasting without understanding | Cannot troubleshoot issues | Read explanations, not just commands |
-| Not checking validation | Think you are done but are not | Run validate.sh after each exercise |
-| Ignoring error messages | Problems compound | Read errors carefully, they tell you what is wrong |
+| Concept | Description |
+|---|---|
+| **Workflow** | YAML file in `.github/workflows/` defining automation |
+| **Event** | Trigger (push, PR, schedule, manual, webhook) |
+| **Job** | Set of steps running on a single runner |
+| **Step** | Individual task (run command or use action) |
+| **Runner** | Machine that executes the job |
+| **Action** | Reusable unit of code (e.g., actions/checkout) |
+| **Artifact** | File passed between jobs |
 
 ---
 
 ## Self-Check Questions
 
-Test your understanding before moving on:
-
-1. What is the main purpose of Workflow Fundamentals & Syntax?
-2. How does this connect to the previous module?
-3. What would happen in production without this?
-4. Can you explain this concept to a non-technical person?
-5. What are three things that could go wrong, and how would you fix them?
-
----
-
-## You Know You Have Completed This Module When...
-
-- [ ] All exercises completed
-- [ ] Validation script passes: `bash modules/01-workflow-fundamentals/validation/validate.sh`
-- [ ] You can explain the concepts without looking at notes
-- [ ] You understand how this applies to real-world scenarios
-- [ ] Self-check questions answered confidently
-
----
-
-## Troubleshooting
-
-### Common Issues
-
-**Issue: Validation script fails**
-- Re-read the exercise instructions
-- Check that Docker containers are running
-- Verify you are in the correct directory
-- Compare your work with the solution files
-
-**Issue: Docker container not starting**
-```bash
-docker compose logs <service-name>  # Check logs
-docker compose down && docker compose up -d  # Restart
-```
-
-**Issue: Permission denied**
-```bash
-chmod +x validation/validate.sh  # Make script executable
-sudo chown -R $USER .           # Fix ownership (Linux)
-```
-
----
+1. What directory must workflow files be in?
+2. How do you pass data between jobs?
+3. What does `needs:` do in a job definition?
+4. How do you make a workflow run only on the main branch?
 
 **Next: [Module 02 →](../02-custom-actions/)**

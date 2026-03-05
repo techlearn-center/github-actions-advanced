@@ -2,184 +2,107 @@
 
 | | |
 |---|---|
-| **Time** | 3-5 hours |
-| **Difficulty** | Beginner |
+| **Time** | 4 hours |
+| **Difficulty** | Intermediate |
 | **Prerequisites** | Module 01 completed |
 
 ---
 
 ## Learning Objectives
 
-By the end of this module, you will be able to:
-
-- Understand the core concepts of Building Custom Actions
-- Set up and configure the required tools and environments
-- Complete hands-on exercises that demonstrate practical skills
-- Apply these skills in real-world scenarios
-- Pass the module validation to prove your understanding
-
----
-
-## Concepts
-
-### What is Building Custom Actions?
-
-Building Custom Actions is a fundamental component of GitHub Actions Advanced: Zero to Hero. In production environments, this skill is used daily by engineers to build, deploy, and maintain reliable systems.
-
-**Real-world analogy:** Think of Building Custom Actions like learning to read a map before navigating a city. Once you understand the fundamentals, you can find your way through any complex system.
-
-### Why Does This Matter?
-
-Companies like Google, Netflix, Amazon, and Meta rely on these practices to:
-- Deploy thousands of times per day
-- Maintain 99.99% uptime
-- Scale to millions of users
-- Recover from failures in minutes
-
-### Key Terminology
-
-| Term | Definition |
-|---|---|
-| **Core concept 1** | The foundational building block of this module |
-| **Core concept 2** | How components interact and communicate |
-| **Core concept 3** | The pattern used for reliability and scale |
-| **Best practice** | The industry-standard approach to implementation |
+- Create JavaScript, Docker, and Composite actions
+- Define inputs and outputs in action.yml
+- Publish actions to GitHub Marketplace
 
 ---
 
 ## Hands-On Lab
 
-### Prerequisites Check
+### Exercise 1: Composite Action
 
-Before starting, verify your environment:
+Create `examples/composite-action/action.yml`:
 
-```bash
-# Check Docker is running
-docker --version
-docker compose version
+```yaml
+name: 'Setup and Test'
+description: 'Install dependencies and run tests'
+inputs:
+  node-version:
+    description: 'Node.js version'
+    required: false
+    default: '20'
+  test-command:
+    description: 'Test command to run'
+    required: false
+    default: 'npm test'
+outputs:
+  test-result:
+    description: 'Test result'
+    value: ${{ steps.test.outputs.result }}
 
-# Check you have the project cloned
-ls modules/02-custom-actions/
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Run tests
+      id: test
+      shell: bash
+      run: |
+        ${{ inputs.test-command }}
+        echo "result=passed" >> $GITHUB_OUTPUT
 ```
 
-### Exercise 1: Setup and Configuration
-
-**Goal:** Get the foundation in place for this module.
-
-**Step 1:** Review the starter files
-```bash
-ls modules/02-custom-actions/lab/starter/
+Use it in a workflow:
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./examples/composite-action
+        with:
+          node-version: '20'
 ```
 
-**Step 2:** Set up the required environment
-```bash
-# Follow the specific setup for this module
-# Each command is explained below
-cd modules/02-custom-actions/lab/starter/
+### Exercise 2: Docker Action
+
+Create `examples/custom-action/Dockerfile`:
+```dockerfile
+FROM python:3.11-slim
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
 ```
 
-**Step 3:** Verify the setup
+Create `examples/custom-action/entrypoint.sh`:
 ```bash
-# Run the validation to check your setup
-bash modules/02-custom-actions/validation/validate.sh
+#!/bin/bash
+echo "::notice::Running custom Docker action"
+echo "Input name: $INPUT_NAME"
+echo "greeting=Hello, $INPUT_NAME!" >> $GITHUB_OUTPUT
 ```
 
-**What you should see:** The validation script will show PASS for setup-related checks.
-
-### Exercise 2: Core Implementation
-
-**Goal:** Implement the main concept of this module.
-
-Follow the detailed instructions in the starter directory. The solution directory contains the reference implementation if you get stuck.
-
-**Key points:**
-- Read each instruction carefully before executing
-- Understand WHY each step is needed, not just WHAT to do
-- If something fails, check the troubleshooting section below
-
-### Exercise 3: Integration and Testing
-
-**Goal:** Connect this module's work with the broader system.
-
-- Verify your implementation works with previous modules
-- Run all tests and validation scripts
-- Document what you learned
-
----
-
-## Starter Files
-
-Check `lab/starter/` for:
-- Configuration templates to fill in
-- Skeleton code to complete
-- Setup scripts to run
-
-## Solution Files
-
-If you get stuck, `lab/solution/` contains:
-- Complete working configuration
-- Fully implemented code
-- Expected output examples
-
-> **Important:** Try to complete the exercises yourself first! Looking at solutions too early reduces learning.
-
----
-
-## Common Mistakes
-
-| Mistake | Symptom | Fix |
-|---|---|---|
-| Skipping prerequisites | Module exercises fail | Complete previous modules first |
-| Copy-pasting without understanding | Cannot troubleshoot issues | Read explanations, not just commands |
-| Not checking validation | Think you are done but are not | Run validate.sh after each exercise |
-| Ignoring error messages | Problems compound | Read errors carefully, they tell you what is wrong |
-
----
-
-## Self-Check Questions
-
-Test your understanding before moving on:
-
-1. What is the main purpose of Building Custom Actions?
-2. How does this connect to the previous module?
-3. What would happen in production without this?
-4. Can you explain this concept to a non-technical person?
-5. What are three things that could go wrong, and how would you fix them?
-
----
-
-## You Know You Have Completed This Module When...
-
-- [ ] All exercises completed
-- [ ] Validation script passes: `bash modules/02-custom-actions/validation/validate.sh`
-- [ ] You can explain the concepts without looking at notes
-- [ ] You understand how this applies to real-world scenarios
-- [ ] Self-check questions answered confidently
-
----
-
-## Troubleshooting
-
-### Common Issues
-
-**Issue: Validation script fails**
-- Re-read the exercise instructions
-- Check that Docker containers are running
-- Verify you are in the correct directory
-- Compare your work with the solution files
-
-**Issue: Docker container not starting**
-```bash
-docker compose logs <service-name>  # Check logs
-docker compose down && docker compose up -d  # Restart
+Create `examples/custom-action/action.yml`:
+```yaml
+name: 'Greeting Action'
+description: 'Greets someone'
+inputs:
+  name:
+    description: 'Who to greet'
+    required: true
+outputs:
+  greeting:
+    description: 'The greeting'
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
 ```
-
-**Issue: Permission denied**
-```bash
-chmod +x validation/validate.sh  # Make script executable
-sudo chown -R $USER .           # Fix ownership (Linux)
-```
-
----
 
 **Next: [Module 03 →](../03-reusable-workflows/)**
